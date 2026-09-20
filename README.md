@@ -1,7 +1,5 @@
 # GistProbe: Real-Time Unsupervised Web NLP Analyzer
 
-> **🎥 Watch the 1-Minute Video Demo Here: [Insert YouTube/Loom Link Here]**
-
 **Built by Ojaswi Gupta** | **Domain:** Natural Language Processing (NLP) & Unsupervised Machine Learning
 
 An end-to-end Machine Learning web application that dynamically crawls any URL, analyzes text using unsupervised machine learning, and surfaces semantic clusters, sentiment scores, and extractive summaries through an interactive web dashboard.
