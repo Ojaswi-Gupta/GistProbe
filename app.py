@@ -7,7 +7,13 @@ import glob
 import json
 import time
 import io
+import hashlib
 from dotenv import load_dotenv
+
+try:
+    import redis
+except ImportError:
+    redis = None
 
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, logout_user, current_user, login_required
@@ -23,6 +29,21 @@ from audio_gen import generate_summary_audio, cleanup_old_audio
 ML_API_URL = os.getenv("ML_API_URL", "http://localhost:8000")
 
 load_dotenv()
+
+REDIS_URL = os.getenv("REDIS_URL")
+ANALYZE_CACHE_TTL_SECONDS = int(os.getenv("ANALYZE_CACHE_TTL_SECONDS", "3600"))
+redis_client = None
+if redis and REDIS_URL:
+    try:
+        redis_client = redis.from_url(
+            REDIS_URL,
+            decode_responses=True,
+            socket_connect_timeout=2,
+            socket_timeout=2,
+        )
+    except Exception as e:
+        print(f"Failed to initialize Redis client: {e}")
+        redis_client = None
 
 latest_anon_csvs = {}
 
@@ -528,22 +549,57 @@ def download():
     return redirect(url_for("home"))
 
 
+def _analyze_cache_key(url):
+    """Build a deterministic Redis key for a normalized URL."""
+    url_hash = hashlib.sha256(url.strip().encode("utf-8")).hexdigest()
+    return f"gistprobe:analyze:{url_hash}"
+
+
+def _get_cached_analyze(url):
+    """Fetch cached /api/v1/analyze payload from Redis, failing open on errors."""
+    if not redis_client:
+        return None
+    try:
+        cached_json = redis_client.get(_analyze_cache_key(url))
+        return json.loads(cached_json) if cached_json else None
+    except Exception as e:
+        print(f"Redis cache read error: {e}")
+        return None
+
+
+def _set_cached_analyze(url, payload):
+    """Store /api/v1/analyze payload in Redis with TTL, failing open on errors."""
+    if not redis_client:
+        return
+    try:
+        redis_client.set(_analyze_cache_key(url), json.dumps(payload), ex=ANALYZE_CACHE_TTL_SECONDS)
+    except Exception as e:
+        print(f"Redis cache write error: {e}")
+
+
 @app.route("/api/v1/analyze", methods=["POST"])
 def api_analyze():
     """REST API endpoint for Power Automate and Enterprise integrations."""
-    data = request.json or {}
-    url = data.get("url")
+    data = request.get_json(silent=True) or {}
+    raw_url = data.get("url")
+    url = raw_url.strip() if isinstance(raw_url, str) else ""
     if not url:
         return jsonify({"error": "URL parameter is required"}), 400
-        
+
+    cached_payload = _get_cached_analyze(url)
+    if cached_payload is not None:
+        response = jsonify({**cached_payload, "cached": True})
+        response.headers["X-Cache"] = "HIT"
+        return response
+
     _cleanup_old_results()
     result = _process_url(url, cache_result=False)
-    
+
     if "error" in result:
         return jsonify(result), 400
-        
+
     # Return a JSON payload suitable for automated workflows
-    return jsonify({
+    payload = {
         "url": result["url"],
         "total_items": result["total_items"],
         "processing_time_sec": result.get("processing_time_sec"),
@@ -551,8 +607,13 @@ def api_analyze():
         "takeaways": result["takeaways"],
         "cluster_counts": result["cluster_counts"],
         "metrics": result["metrics"],
-        "avg_subjectivity": result["avg_subjectivity"]
-    })
+        "avg_subjectivity": result["avg_subjectivity"],
+    }
+    _set_cached_analyze(url, payload)
+
+    response = jsonify({**payload, "cached": False})
+    response.headers["X-Cache"] = "MISS" if redis_client else "BYPASS"
+    return response
 
 
 @app.route("/export/excel")

@@ -105,6 +105,7 @@ GistProbe uses **SQLAlchemy** with an SQLite database to cache NLP results and m
 
 **Backend & Automation:**
 - `Python 3.11` & `Flask` — Web framework & orchestration
+- `Redis` — Fail-open TTL response caching for `/api/v1/analyze`
 - `Flask-APScheduler` — Background job execution for automated tracking
 - `Playwright` & `BeautifulSoup4` — Dynamic web crawling
 - `SQLAlchemy` — ORM for Database management
@@ -135,6 +136,7 @@ Compare two URLs simultaneously. The pipeline extracts entities and clusters fro
 - **Reverse Proxy Session Tracking:** Bypasses Cloudflare/Render load balancer IP obfuscation by utilizing secure Flask UUID session cookies, preventing FAISS context "amnesia" during RAG chats.
 - **Dockerized Deployments:** Containerized via Microsoft's official Playwright Ubuntu images to guarantee OS-level font and binary dependencies in production, managed securely via Gunicorn.
 - **Dual-Redundancy Keep-Alive Pipeline:** Engineered a high-availability pinging system using automated **GitHub Actions** cron jobs and **UptimeRobot** HTTP monitors. This dual-layer architecture prevents cloud "cold starts" and guarantees 100% uptime on free-tier Render and Hugging Face infrastructure.
+- **Fail-Open Redis API Caching:** Integrated SHA-256 keyed **Redis** caching with a configurable 1-hour TTL on `POST /api/v1/analyze` (`X-Cache: HIT/MISS/BYPASS`), cutting repeat inference latency while failing open cleanly when `REDIS_URL` is unset or unavailable.
 
 ### 📈 Real-World Performance Metrics
 - **97% Time Reduction:** Compresses standard 7-to-10 minute financial reading workflows into **11–14 second** automated processing windows end-to-end (Crawl + ML Pipeline + DB).
@@ -164,6 +166,7 @@ GistProbe/
 ├── wordcloud_gen.py    # TF-IDF visual representation logic
 ├── audio_gen.py        # gTTS API text-to-speech script & file cleanup
 ├── tests.py            # Unit tests for the core ML pipeline
+├── test_api_cache.py   # Unit tests for fail-open Redis API caching
 ├── templates/
 │   ├── index.html      # Main Dashboard View (33:67 Chatbot/Graph Layout)
 │   └── history.html    # Tabular user history and active subscription manager
@@ -213,6 +216,8 @@ GOOGLE_CLIENT_ID="optional"
 GOOGLE_CLIENT_SECRET="optional"
 # ML API URL (Defaults to localhost:8000 if testing locally)
 ML_API_URL="http://localhost:8000"
+# Redis Cache URL (Optional — endpoint fails open with X-Cache: BYPASS if unset)
+REDIS_URL="optional"
 ```
 
 **5. Start the Frontend Server**

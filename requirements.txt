@@ -12,3 +12,4 @@ gTTS
 Flask-APScheduler
 openpyxl
 python-dotenv
+redis
