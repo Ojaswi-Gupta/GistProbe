@@ -24,6 +24,26 @@
 			"item": [
 				{
 					"name": "Analyze URL (Enterprise REST API)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Response includes expected NLP fields and cache status', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('url');",
+									"    pm.expect(jsonData).to.have.property('takeaways');",
+									"    pm.expect(jsonData).to.have.property('cached');",
+									"    pm.expect(['HIT', 'MISS', 'BYPASS']).to.include(pm.response.headers.get('X-Cache'));",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
 					"request": {
 						"method": "POST",
 						"header": [
@@ -52,7 +72,7 @@
 								"analyze"
 							]
 						},
-						"description": "Runs the full crawl + NLP clustering + sentiment pipeline on a URL and returns structured JSON metrics and AI takeaways."
+						"description": "Runs the full crawl + NLP clustering + sentiment pipeline on a URL and returns structured JSON metrics and AI takeaways. Includes Redis caching (X-Cache: HIT / MISS / BYPASS)."
 					},
 					"response": []
 				},
@@ -177,6 +197,22 @@
 			"item": [
 				{
 					"name": "Health Check (GET)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Health status is ok', function () {",
+									"    pm.expect(pm.response.json().status).to.eql('ok');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
 					"request": {
 						"method": "GET",
 						"header": [],
@@ -245,6 +281,22 @@
 				},
 				{
 					"name": "FAISS Semantic Retrieval",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Retrieved context_text is present', function () {",
+									"    pm.expect(pm.response.json()).to.have.property('context_text');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
 					"request": {
 						"method": "POST",
 						"header": [
@@ -277,6 +329,22 @@
 				},
 				{
 					"name": "Document Cosine Similarity",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Similarity score is returned', function () {",
+									"    pm.expect(pm.response.json()).to.have.property('score');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
 					"request": {
 						"method": "POST",
 						"header": [
