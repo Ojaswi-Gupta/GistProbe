@@ -142,8 +142,8 @@ Compare two URLs simultaneously. The pipeline extracts entities and clusters fro
 - **Scale of Extraction:** Reliably parses, vectors, and clusters **80 to 100+ semantic data points** per article in real-time.
 - **Low-Latency RAG:** Leverages Groq's high-throughput LPU infrastructure to run semantic FAISS similarity searches and generate RAG conversational answers in **under 2 seconds**.
 
-### 📊 Enterprise Tooling (API & Excel)
-GistProbe exposes a RESTful API (`/api/v1/analyze`) for seamless integration into MS Power Automate or SharePoint workflows. Non-technical users can generate **Business Analyst Excel Reports (.xlsx)** to export semantic clusters and AI summaries offline.
+### 📊 Enterprise Tooling (API, Postman & Excel)
+GistProbe exposes a RESTful API (`/api/v1/analyze`) for seamless integration into MS Power Automate or SharePoint workflows. Non-technical users can generate **Business Analyst Excel Reports (.xlsx)** to export semantic clusters and AI summaries offline. For API testing and integration verification, import [`postman/GistProbe.postman_collection.json`](postman/GistProbe.postman_collection.json) directly into **Postman** (supports both local and live Render / Hugging Face endpoints).
 
 ---
 
@@ -153,12 +153,14 @@ GistProbe exposes a RESTful API (`/api/v1/analyze`) for seamless integration int
 GistProbe/
 ├── app.py              # Flask routes, pipeline orchestration, Schedulers & DB Models
 ├── ml_worker/          # Heavy ML API (FastAPI) hosted on Hugging Face Spaces
-│   ├── main.py         # FastAPI endpoints (/probe, /retrieve, /similarity)
+│   ├── main.py         # FastAPI endpoints (/probe, /retrieve, /similarity, /health)
 │   ├── crawler.py      # Playwright & BS4 Web Scraper
 │   ├── analyser.py     # Text cleaning, NLTK deduplication & TextBlob sentiment
 │   ├── clustering.py   # Scikit-learn TF-IDF, K-Means & Silhouette optimization
 │   ├── ner.py          # spaCy Named Entity Recognition engine
 │   └── rag.py          # Sentence-Transformers embeddings & FAISS Vector DB
+├── postman/
+│   └── GistProbe.postman_collection.json # Ready-to-import Postman API test collection
 ├── wordcloud_gen.py    # TF-IDF visual representation logic
 ├── audio_gen.py        # gTTS API text-to-speech script & file cleanup
 ├── tests.py            # Unit tests for the core ML pipeline

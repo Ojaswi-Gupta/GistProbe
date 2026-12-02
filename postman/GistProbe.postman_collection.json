@@ -1,0 +1,313 @@
+{
+	"info": {
+		"_postman_id": "a7f3c8d1-4e2b-4a9c-9d1e-8c6b5f4a3d2e",
+		"name": "GistProbe API Collection",
+		"description": "End-to-end API collection for GistProbe's decoupled microservice architecture: the Flask Web/Orchestration API (Render) and the FastAPI ML Worker (Hugging Face Spaces).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "flask_base_url",
+			"value": "https://gistprobe.onrender.com",
+			"type": "string"
+		},
+		{
+			"key": "ml_base_url",
+			"value": "https://ojaswict-gistprobe-ml-api.hf.space",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Flask Web & Orchestration Service",
+			"description": "Endpoints served by app.py (Render production or http://127.0.0.1:5000 locally).",
+			"item": [
+				{
+					"name": "Analyze URL (Enterprise REST API)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"url\": \"https://en.wikipedia.org/wiki/Natural_language_processing\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{flask_base_url}}/api/v1/analyze",
+							"host": [
+								"{{flask_base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"analyze"
+							]
+						},
+						"description": "Runs the full crawl + NLP clustering + sentiment pipeline on a URL and returns structured JSON metrics and AI takeaways."
+					},
+					"response": []
+				},
+				{
+					"name": "Process URL (Initialize Session for RAG Chat)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "urlencoded",
+							"urlencoded": [
+								{
+									"key": "url",
+									"value": "https://en.wikipedia.org/wiki/Natural_language_processing",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{flask_base_url}}/process",
+							"host": [
+								"{{flask_base_url}}"
+							],
+							"path": [
+								"process"
+							]
+						},
+						"description": "Processes a URL and binds the extracted text context to your Flask session cookie so /api/chat can answer questions about it."
+					},
+					"response": []
+				},
+				{
+					"name": "RAG Chat Query",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"question\": \"What are the main challenges and applications mentioned in the article?\",\n  \"fact_check\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{flask_base_url}}/api/chat",
+							"host": [
+								"{{flask_base_url}}"
+							],
+							"path": [
+								"api",
+								"chat"
+							]
+						},
+						"description": "Queries the FAISS + Groq RAG pipeline. Run 'Process URL' first in the same Postman cookie session so website context is loaded."
+					},
+					"response": []
+				},
+				{
+					"name": "Compare Two URLs (Debate Mode)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "urlencoded",
+							"urlencoded": [
+								{
+									"key": "url1",
+									"value": "https://en.wikipedia.org/wiki/Artificial_intelligence",
+									"type": "text"
+								},
+								{
+									"key": "url2",
+									"value": "https://en.wikipedia.org/wiki/Machine_learning",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{flask_base_url}}/compare",
+							"host": [
+								"{{flask_base_url}}"
+							],
+							"path": [
+								"compare"
+							]
+						},
+						"description": "Compares two URLs for cosine similarity, shared named entities, and Groq-generated framing/bias contrast."
+					},
+					"response": []
+				},
+				{
+					"name": "Export Excel BA Report",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{flask_base_url}}/export/excel",
+							"host": [
+								"{{flask_base_url}}"
+							],
+							"path": [
+								"export",
+								"excel"
+							]
+						},
+						"description": "Downloads the most recent probe results as a multi-sheet .xlsx Business Analyst report."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "ML Worker API (FastAPI)",
+			"description": "Endpoints served by ml_worker/main.py (Hugging Face Spaces or http://127.0.0.1:8000 locally).",
+			"item": [
+				{
+					"name": "Health Check (GET)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{ml_base_url}}/health",
+							"host": [
+								"{{ml_base_url}}"
+							],
+							"path": [
+								"health"
+							]
+						},
+						"description": "Verifies that the FastAPI ML Worker container is awake and healthy."
+					},
+					"response": []
+				},
+				{
+					"name": "Health Check (HEAD)",
+					"request": {
+						"method": "HEAD",
+						"header": [],
+						"url": {
+							"raw": "{{ml_base_url}}/health",
+							"host": [
+								"{{ml_base_url}}"
+							],
+							"path": [
+								"health"
+							]
+						},
+						"description": "Lightweight HEAD health probe used for uptime monitoring."
+					},
+					"response": []
+				},
+				{
+					"name": "Probe URL (Full ML Pipeline)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"url\": \"https://en.wikipedia.org/wiki/Natural_language_processing\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ml_base_url}}/probe",
+							"host": [
+								"{{ml_base_url}}"
+							],
+							"path": [
+								"probe"
+							]
+						},
+						"description": "Executes scraping, cleaning, sentiment scoring, spaCy NER, and TF-IDF + K-Means Silhouette optimization directly on the ML worker."
+					},
+					"response": []
+				},
+				{
+					"name": "FAISS Semantic Retrieval",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"question\": \"How does unsupervised clustering work?\",\n  \"texts\": [\n    \"TF-IDF converts raw text into numerical feature vectors based on term importance.\",\n    \"K-Means groups vectorized sentences into topic clusters optimized via Silhouette Score.\",\n    \"FAISS indexes dense sentence embeddings for low-latency semantic similarity search.\"\n  ],\n  \"top_k\": 2\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ml_base_url}}/retrieve",
+							"host": [
+								"{{ml_base_url}}"
+							],
+							"path": [
+								"retrieve"
+							]
+						},
+						"description": "Builds an on-the-fly FAISS index from provided text chunks and returns the top-k semantically matching context."
+					},
+					"response": []
+				},
+				{
+					"name": "Document Cosine Similarity",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"texts1\": [\n    \"Central banks evaluate inflation risks ahead of quarterly policy meetings.\"\n  ],\n  \"texts2\": [\n    \"Monetary policymakers monitor inflation trends before adjusting interest rates.\"\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ml_base_url}}/similarity",
+							"host": [
+								"{{ml_base_url}}"
+							],
+							"path": [
+								"similarity"
+							]
+						},
+						"description": "Computes semantic similarity score between two document text arrays."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}
